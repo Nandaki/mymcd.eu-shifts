@@ -34,7 +34,6 @@ def find_chrome_path():
     return chrome_path
 
 # Import the required libraries for the rest of the script 
-import p
 import tzlocal
 import pickle
 from googleapiclient.discovery import build

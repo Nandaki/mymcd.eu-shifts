@@ -22,6 +22,9 @@ def load_config():
     Loads the configuration from config.json in the user's home directory.
     """
     config_path = Path.home() / "config.json"
+    if not isinstance(config_path, Path):
+        config_path = Path(config_path)
+
     if not config_path.exists():
         logging.error(f"Configuration file not found at {config_path}")
         raise FileNotFoundError(f"Config file not found at {config_path}")
@@ -44,7 +47,8 @@ def login(driver, username, password):
     Logs into the website using the provided credentials.
     """
     driver.get('https://mymcd.eu/login/')
-    wait = WebDriverWait(driver, 10)
+    time.sleep(1)
+    wait = WebDriverWait(driver, 867)
 
     # Wait for the username field to be present and enter credentials
     username_input = wait.until(EC.presence_of_element_located((By.ID, 'username')))
@@ -54,15 +58,18 @@ def login(driver, username, password):
     username_input.send_keys(username)
     password_input.send_keys(password)
     login_button.click()
+    time.sleep(1)
 
 def navigate_to_shifts_page(driver, shift_page_url):
     """
-    Navigates to the shifts page after logging in. time
+    Navigates to the shifts page after logging in.
     """
     driver.get(shift_page_url)
+    time.sleep(1)
     # Wait until specific element is present to ensure page is loaded
-    wait = WebDriverWait(driver, 10)
+    wait = WebDriverWait(driver, 867)
     wait.until(EC.presence_of_element_located((By.CLASS_NAME, 'MuiGrid-item')))
+    time.sleep(1)
 
 def extract_shift_data(page_source):
     """
@@ -128,9 +135,11 @@ def main():
         navigate_to_shifts_page(driver, shift_page_url)
 
         # Get the page source after the shifts page is loaded
+        time.sleep(1)
         page_source = driver.page_source
 
         # Close the browser
+        time.sleep(1)
         driver.quit()
 
         # Extract shift data
