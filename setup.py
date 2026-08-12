@@ -1,13 +1,11 @@
-import os
 import subprocess
 import getpass
-import json
 
 # Function to install dependencies
 print("Installing dependencies...")
 def install_dependencies():
     try:
-        subprocess.check_call(["pip", "install", "selenium", "beautifulsoup4", "ics", "webdriver_manager", "google-auth-oauthlib", "google-auth-httplib2", "google-api-python-client", "tzlocal", "pytz"])
+        subprocess.check_call(["pip", "install", "selenium", "beautifulsoup4", "webdriver_manager", "google-auth-oauthlib", "google-auth-httplib2", "google-api-python-client", "tzlocal", "pytz"])
     except subprocess.CalledProcessError as e:
         print(f"An error occurred while installing dependencies: {e}")
         exit(1)
@@ -33,37 +31,30 @@ def find_chrome_path():
     print(f"Chrome executable path: {chrome_path}")
     return chrome_path
 
-# Import the required libraries for the rest of the script 
-import p
 import tzlocal
-import pickle
 from googleapiclient.discovery import build
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 
+from mymcd_shifts.paths import CREDENTIALS_PATH, TOKEN_PATH, save_config
+
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
 
 
-# Function to list upcoming events on the user's calendar
-def main():
+def choose_calendar():
+    """Authenticate with Google and let the user pick (or create) a calendar."""
     creds = None
+    if TOKEN_PATH.exists():
+        creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
 
-    # Load credentials from token.json
-    if os.path.exists('token.json'):
-        creds = Credentials.from_authorized_user_file('token.json', SCOPES)
-
-    # If there are no valid credentials, let the user log in.
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
             creds.refresh(Request())
         else:
-            flow = InstalledAppFlow.from_client_secrets_file(
-                'credentials.json', SCOPES)
+            flow = InstalledAppFlow.from_client_secrets_file(str(CREDENTIALS_PATH), SCOPES)
             creds = flow.run_local_server(port=0)
-        # Save the credentials for the next run
-        with open('token.json', 'w') as token:
-            token.write(creds.to_json())
+        TOKEN_PATH.write_text(creds.to_json())
 
     service = build('calendar', 'v3', credentials=creds)
 
@@ -107,23 +98,16 @@ if __name__ == '__main__':
     while not password:
         password = getpass.getpass("The password cannot be blank. Please enter your password: ").strip()
 
-    # Check if credentials.json exists in the script's directory
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    credentials_path = os.path.join(script_dir, "credentials.json")
-    if not os.path.exists(credentials_path):
-        print(f"Error: {credentials_path} does not exist. Please create the file with your credentials.")
+    if not CREDENTIALS_PATH.exists():
+        print(f"Error: {CREDENTIALS_PATH} does not exist. Please create the file with your credentials.")
         exit(1)
 
-    chosen_calendar = main()
+    chosen_calendar = choose_calendar()
 
     # Download WebDriver and find Chrome path
     driver_path = download_chromedriver()
     chrome_path = find_chrome_path()
 
-    # Define safe destination for config.json
-    safe_destination = os.path.join(script_dir, "config.json")
-
-    # Save the user inputs and paths to a configuration file
     config = {
         "shift_page_url": shift_page_url,
         "username": username,
@@ -132,9 +116,6 @@ if __name__ == '__main__':
         "chrome_path": chrome_path,
         "calendar_id": chosen_calendar['id']
     }
+    save_config(config)
 
-    # Write the configuration to a file
-    with open(safe_destination, 'w') as config_file:
-        json.dump(config, config_file)
-
-    print(f"Configuration saved to {safe_destination}")
+    print("Configuration saved.")
